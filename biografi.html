@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Biografi Pengguna</title>
+<link rel="stylesheet" type="text/css" href="style.css">
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content">
+    <div class="card">
+      
+
+      <div class="bio-header">
+      <img id="fotoDetail" src="">
+      <h2 id="namaDetail">Pilih akun</h2>
+      </div>
+
+      <div class="bio-isi">
+      <p id="bioDetail"></p>
+      <button id="btnMore" onclick="toggleBio()">Selengkapnya</button>
+      </div>
+
+      <button onclick="hapusAkun()" style="margin-top:10px;">
+  🗑️ Hapus Cerita
+</button>
+
+
+    </div>
+  </div>
+
+</div>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <div class="mid-menu">
+  <a href="home.html" class="tool-btn" >🏠</a>
+  <div class="plus" onclick="bukaModal()">+</div>
+  <a href="m" class="tool-btn">⚙️</a>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <h3>Berbagi Cerita</h3>
+    <input type="text" id="namaInput" placeholder="Nama">
+    <textarea id="bioInput" rows="8" cols="36" placeholder="Ceritakan pengalamanmu..."></textarea>
+    <input type="file" id="fotoInput" accept="image/*">
+    <button onclick="tambahAkun()">Tambah</button>
+    <button onclick="tutupModal()">Batal</button>
+  </div>
+</div>
+
+<script>
+let akun = JSON.parse(localStorage.getItem("akunData"));
+
+if (!akun || akun.length === 0) {
+  akun = [
+    {
+      nama: "Admin",
+      bioPendek: "Akun utama sistem.",
+      bioPanjang: "Admin adalah Raffi Danadyaksa.",
+      foto: "admin.png"
+    }
+  ];
+  localStorage.setItem("akunData", JSON.stringify(akun));
+}
+
+akun = akun.map(a => ({
+  nama: a.nama || "Tanpa Nama",
+  foto: a.foto || "admin.png",
+  bioPendek: a.bioPendek
+    || (a.bioPanjang ? a.bioPanjang.substring(0, 80) + "..." : "Akun Utama sistem"),
+  bioPanjang: a.bioPanjang
+    || a.bioPanjang
+    || "Admin adalah Raffi Danadyaksa."
+}));
+
+localStorage.setItem("akunData", JSON.stringify(akun));
+
+let akunAktif = 0;
+let modeLengkap = false;
+
+function toggleBio() {
+  let bioEl = document.getElementById("bioDetail");
+  let btn = document.getElementById("btnMore");
+
+  if (!modeLengkap) {
+    bioEl.innerText = akun[akunAktif].bioPanjang;
+    btn.innerText = "Tutup";
+  } else {
+    bioEl.innerText = akun[akunAktif].bioPendek
+    btn.innerText = "Selengkapnya";
+  }
+  modeLengkap = !modeLengkap;
+}
+
+
+function renderSidebar() {
+  let s = document.getElementById("sidebar");
+  s.innerHTML = "";
+
+  akun.forEach((a, i) => {
+    s.innerHTML += `
+      <div class="akun" onclick="pilihAkun(${i})">
+        <img src="${a.foto}">
+        ${a.nama}
+      </div>
+    `;
+  });
+}
+
+function pilihAkun(i) {
+  akunAktif = i;
+  modeLengkap = false;
+
+  document.getElementById("namaDetail").innerText = akun[i].nama;
+  document.getElementById("bioDetail").innerText = akun[i].bioPendek;
+  document.getElementById("fotoDetail").src = akun[i].foto;
+  document.getElementById("btnMore").innerText = "Selengkapnya";
+}
+
+function bukaModal() {
+  document.getElementById("modal").style.display = "block";
+}
+function tutupModal() {
+  document.getElementById("modal").style.display = "none";
+}
+
+function tambahAkun() {
+  let nama = document.getElementById("namaInput").value;
+  let file = document.getElementById("fotoInput").files[0];
+  let bioPanjang = document.getElementById("bioInput").value;
+
+  if (!nama || !file || !bioPanjang) {
+    alert("Lengkepan heula");
+    return;
+  }
+
+  let reader = new FileReader();
+  reader.onload = function(e) {
+  akun.push({
+    nama: nama,
+    bioPendek: bioPanjang.substring(0,80) + "...",
+    bioPanjang: bioPanjang,
+    foto: e.target.result
+  });
+
+  localStorage.setItem("akunData", JSON.stringify(akun));
+  renderSidebar();
+  tutupModal();
+  };
+
+  reader.readAsDataURL(file);
+}
+
+function hapusAkun() {
+  if (akun [akunAktif].nama == "Admin") {
+    alert("Cerita Admin teu meunang dihapus");
+    return;
+  }
+
+  if (!confirm("Yakin bade ngahapus akun ieu?")) return;
+
+  akun.splice(akunAktif, 1);
+  localStorage.setItem("akunData", JSON.stringify(akun));
+
+  renderSidebar();
+  pilihAkun(0);
+}
+
+
+renderSidebar();
+pilihAkun(0);
+</script>
+
+</body>
+</html>
