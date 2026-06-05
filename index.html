@@ -2798,7 +2798,9 @@
       });
 
       totalSpan.innerText = `Rp ${total.toLocaleString('id-ID')}`;
-     // SIMULATED AUTHENTICATION (LOCAL STORAGE)
+    }
+
+    // SIMULATED AUTHENTICATION (LOCAL STORAGE)
     function checkLocalStorageUser() {
       try {
         const stored = localStorage.getItem('spn_session');
