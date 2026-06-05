@@ -2055,6 +2055,10 @@
           <div class="admin-menu-item" id="menu-products" onclick="switchAdminSection('products')">
             <i class="fa-solid fa-boxes-stacked"></i> Kelola Produk
           </div>
+          <div class="admin-menu-item" id="menu-chat" onclick="switchAdminSection('chat')" style="position: relative;">
+            <i class="fa-solid fa-comments"></i> Pesan Pelanggan
+            <span id="admin-chat-badge" style="display:none; position:absolute; top:8px; right:12px; background:#ef4444; color:white; border-radius:50%; width:18px; height:18px; font-size:0.7rem; font-weight:700; display:flex; align-items:center; justify-content:center;">!</span>
+          </div>
         </div>
       </div>
 
@@ -2132,6 +2136,39 @@
                 <!-- Diisi oleh JS -->
               </tbody>
             </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECTION 3: CHAT PELANGGAN -->
+      <div id="admin-section-chat-content" style="display: none;">
+        <div style="display: flex; gap: 20px; height: calc(100vh - 220px); min-height: 400px;">
+          <!-- Daftar Percakapan -->
+          <div style="width: 280px; flex-shrink: 0; background: white; border-radius: 16px; border: 1px solid var(--border-color); display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-sm);">
+            <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-color); background: linear-gradient(135deg, #1e293b, #0f172a);">
+              <h4 style="color: white; font-size: 0.95rem; font-family: 'Outfit', sans-serif;"><i class="fa-solid fa-inbox"></i> Inbox Pesan</h4>
+            </div>
+            <div id="admin-chat-list" style="flex: 1; overflow-y: auto; padding: 10px;"></div>
+          </div>
+          <!-- Area Chat -->
+          <div style="flex: 1; background: white; border-radius: 16px; border: 1px solid var(--border-color); display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-sm);">
+            <div id="admin-chat-header" style="padding: 16px 20px; border-bottom: 1px solid var(--border-color); background: #f8fafc; display: flex; align-items: center; gap: 12px;">
+              <div style="width: 38px; height: 38px; border-radius: 50%; background: linear-gradient(135deg, var(--primary-orange), var(--primary-red)); display: flex; align-items: center; justify-content: center; color: white; font-size: 1rem;"><i class="fa-solid fa-user"></i></div>
+              <div>
+                <div style="font-weight: 700; font-size: 0.95rem;" id="admin-chat-username">Pilih percakapan</div>
+                <div style="font-size: 0.75rem; color: #64748b;" id="admin-chat-userstatus">—</div>
+              </div>
+            </div>
+            <div id="admin-chat-messages" style="flex: 1; overflow-y: auto; padding: 20px; display: flex; flex-direction: column; gap: 12px; background: #f8fafc;">
+              <div style="text-align: center; color: #94a3b8; margin: auto;">
+                <i class="fa-regular fa-comments" style="font-size: 2.5rem; display: block; margin-bottom: 10px;"></i>
+                Pilih percakapan untuk melihat pesan
+              </div>
+            </div>
+            <div id="admin-chat-footer" style="padding: 14px 20px; border-top: 1px solid var(--border-color); display: flex; gap: 10px; background: white;">
+              <input type="text" id="admin-chat-reply-input" placeholder="Ketik balasan..." style="flex: 1; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 50px; font-size: 0.9rem; outline: none;" onkeypress="handleAdminChatEnter(event)">
+              <button onclick="sendAdminReply()" style="background: linear-gradient(135deg, var(--primary-orange), #ff7b00); color: white; border: none; border-radius: 50%; width: 42px; height: 42px; cursor: pointer; font-size: 1rem;"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
           </div>
         </div>
       </div>
@@ -3487,25 +3524,132 @@
       currentAdminSection = section;
       const menuOrders = document.getElementById('menu-orders');
       const menuProducts = document.getElementById('menu-products');
+      const menuChat = document.getElementById('menu-chat');
       const contentOrders = document.getElementById('admin-section-orders-content');
       const contentProducts = document.getElementById('admin-section-products-content');
+      const contentChat = document.getElementById('admin-section-chat-content');
       const title = document.getElementById('admin-section-title');
+
+      menuOrders.classList.remove('active');
+      menuProducts.classList.remove('active');
+      menuChat.classList.remove('active');
+      contentOrders.style.display = 'none';
+      contentProducts.style.display = 'none';
+      contentChat.style.display = 'none';
 
       if (section === 'orders') {
         menuOrders.classList.add('active');
-        menuProducts.classList.remove('active');
         contentOrders.style.display = 'block';
-        contentProducts.style.display = 'none';
         title.innerText = "Kelola Pesanan Masuk";
         renderAdminOrders();
-      } else {
-        menuOrders.classList.remove('active');
+      } else if (section === 'products') {
         menuProducts.classList.add('active');
-        contentOrders.style.display = 'none';
         contentProducts.style.display = 'block';
         title.innerText = "Kelola Varian Produk Sambal";
         renderAdminProducts();
+      } else if (section === 'chat') {
+        menuChat.classList.add('active');
+        contentChat.style.display = 'block';
+        title.innerText = "Pesan dari Pelanggan";
+        renderAdminChatList();
       }
+    }
+
+    // =============================================
+    // ADMIN CHAT FUNCTIONS
+    // =============================================
+    let currentAdminChatUser = null;
+
+    function renderAdminChatList() {
+      const chatList = document.getElementById('admin-chat-list');
+      const allChats = JSON.parse(localStorage.getItem('spn_chats') || '{}');
+      const usernames = Object.keys(allChats);
+
+      if (usernames.length === 0) {
+        chatList.innerHTML = `<div style="text-align:center; color:#94a3b8; padding: 30px 10px; font-size: 0.85rem;"><i class="fa-regular fa-envelope-open" style="font-size:2rem; display:block; margin-bottom:8px;"></i>Belum ada pesan masuk</div>`;
+        return;
+      }
+
+      chatList.innerHTML = '';
+      usernames.forEach(username => {
+        const msgs = allChats[username];
+        const lastMsg = msgs[msgs.length - 1];
+        const hasUnread = msgs.some(m => m.from === 'user' && !m.read);
+        chatList.innerHTML += `
+          <div onclick="openAdminChat('${username}')" style="padding: 12px; border-radius: 10px; cursor: pointer; margin-bottom: 6px; background: ${currentAdminChatUser === username ? '#fff3eb' : '#f8fafc'}; border: 1px solid ${currentAdminChatUser === username ? 'rgba(255,94,0,0.25)' : 'var(--border-color)'}; transition: all 0.2s;" onmouseover="this.style.background='#fff3eb'" onmouseout="this.style.background='${currentAdminChatUser === username ? '#fff3eb' : '#f8fafc'}';">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div style="font-weight: 700; font-size: 0.85rem; color: var(--dark-text);">${username} ${hasUnread ? '<span style="color:#ef4444;">●</span>' : ''}</div>
+            </div>
+            <div style="font-size: 0.78rem; color: #64748b; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${lastMsg ? lastMsg.text : '—'}</div>
+          </div>
+        `;
+      });
+    }
+
+    function openAdminChat(username) {
+      currentAdminChatUser = username;
+      document.getElementById('admin-chat-username').innerText = username;
+      document.getElementById('admin-chat-userstatus').innerText = 'Pelanggan';
+
+      // Mark as read
+      const allChats = JSON.parse(localStorage.getItem('spn_chats') || '{}');
+      if (allChats[username]) {
+        allChats[username] = allChats[username].map(m => ({ ...m, read: true }));
+        localStorage.setItem('spn_chats', JSON.stringify(allChats));
+      }
+
+      renderAdminChatMessages(username);
+      renderAdminChatList();
+    }
+
+    function renderAdminChatMessages(username) {
+      const allChats = JSON.parse(localStorage.getItem('spn_chats') || '{}');
+      const msgs = allChats[username] || [];
+      const container = document.getElementById('admin-chat-messages');
+      container.innerHTML = '';
+
+      if (msgs.length === 0) {
+        container.innerHTML = `<div style="text-align:center; color:#94a3b8; margin:auto;">Belum ada pesan dari ${username}</div>`;
+        return;
+      }
+
+      msgs.forEach(msg => {
+        const isUser = msg.from === 'user';
+        container.innerHTML += `
+          <div style="display:flex; justify-content:${isUser ? 'flex-start' : 'flex-end'};">
+            <div style="max-width:70%; padding: 10px 14px; border-radius: ${isUser ? '4px 14px 14px 14px' : '14px 4px 14px 14px'}; background: ${isUser ? 'white' : 'linear-gradient(135deg, var(--primary-orange), #ff7b00)'}; color: ${isUser ? 'var(--dark-text)' : 'white'}; font-size: 0.88rem; box-shadow: 0 1px 4px rgba(0,0,0,0.07); border: ${isUser ? '1px solid var(--border-color)' : 'none'};">
+              ${msg.text}
+              <div style="font-size:0.7rem; margin-top:4px; opacity:0.65; text-align:right;">${msg.time}</div>
+            </div>
+          </div>
+        `;
+      });
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function handleAdminChatEnter(e) {
+      if (e.key === 'Enter') sendAdminReply();
+    }
+
+    function sendAdminReply() {
+      if (!currentAdminChatUser) return;
+      const input = document.getElementById('admin-chat-reply-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const allChats = JSON.parse(localStorage.getItem('spn_chats') || '{}');
+      if (!allChats[currentAdminChatUser]) allChats[currentAdminChatUser] = [];
+
+      const now = new Date();
+      allChats[currentAdminChatUser].push({
+        from: 'admin',
+        text: text,
+        time: now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+        read: true
+      });
+      localStorage.setItem('spn_chats', JSON.stringify(allChats));
+      input.value = '';
+      renderAdminChatMessages(currentAdminChatUser);
     }
 
     function updateAdminStats() {
@@ -3759,6 +3903,19 @@
       const input = document.getElementById('chat-input-text');
       const text = input.value.trim();
       if (!text) return;
+
+      // Simpan pesan ke localStorage agar admin bisa baca
+      const senderName = currentUser ? currentUser.username : 'Tamu';
+      const allChats = JSON.parse(localStorage.getItem('spn_chats') || '{}');
+      if (!allChats[senderName]) allChats[senderName] = [];
+      const now = new Date();
+      allChats[senderName].push({
+        from: 'user',
+        text: text,
+        time: now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+        read: false
+      });
+      localStorage.setItem('spn_chats', JSON.stringify(allChats));
 
       addUserMessage(text);
       input.value = '';
