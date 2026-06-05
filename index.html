@@ -2484,15 +2484,30 @@
 
     // INITIALIZATION & ROUTING LOGIC
     window.addEventListener('DOMContentLoaded', () => {
-      const storedProducts = localStorage.getItem('spn_products');
-      if (storedProducts) {
-        products = JSON.parse(storedProducts);
-      } else {
+      try {
+        const storedProducts = localStorage.getItem('spn_products');
+        if (storedProducts) {
+          products = JSON.parse(storedProducts);
+        } else {
+          products = DEFAULT_PRODUCTS;
+          localStorage.setItem('spn_products', JSON.stringify(products));
+        }
+      } catch (e) {
+        console.error("Products load error:", e);
         products = DEFAULT_PRODUCTS;
-        localStorage.setItem('spn_products', JSON.stringify(products));
       }
 
-      const usersList = JSON.parse(localStorage.getItem('spn_users') || '[]');
+      let usersList = [];
+      try {
+        usersList = JSON.parse(localStorage.getItem('spn_users') || '[]');
+      } catch (e) {
+        console.error("Users list load error, resetting:", e);
+      }
+      
+      if (!Array.isArray(usersList)) {
+        usersList = [];
+      }
+
       if (!usersList.some(u => u.username === 'admin')) {
         usersList.push({
           username: 'admin',
@@ -2770,24 +2785,31 @@
       });
 
       totalSpan.innerText = `Rp ${total.toLocaleString('id-ID')}`;
-    }
-
-    // SIMULATED AUTHENTICATION (LOCAL STORAGE)
+     // SIMULATED AUTHENTICATION (LOCAL STORAGE)
     function checkLocalStorageUser() {
-      const stored = localStorage.getItem('spn_session');
-      if (stored) {
-        currentUser = JSON.parse(stored);
+      try {
+        const stored = localStorage.getItem('spn_session');
+        if (stored) {
+          currentUser = JSON.parse(stored);
+          updateNavbarAuth();
+        }
+      } catch (e) {
+        console.error("Session parse error:", e);
+        currentUser = null;
+        localStorage.removeItem('spn_session');
         updateNavbarAuth();
       }
     }
 
     function updateNavbarAuth() {
       const container = document.getElementById('auth-status-container');
+      if (!container) return;
       
       if (currentUser) {
+        const nameToShow = (currentUser.fullname || currentUser.username || 'User').split(' ')[0];
         container.innerHTML = `
           <div style="font-size: 0.85rem; font-weight: 700; color: var(--dark-text);">
-            <i class="fa-solid fa-circle-user" style="color: var(--primary-orange); margin-right: 5px;"></i> ${currentUser.fullname.split(' ')[0]}!
+            <i class="fa-solid fa-circle-user" style="color: var(--primary-orange); margin-right: 5px;"></i> ${nameToShow}!
           </div>
           <button class="btn btn-outline" style="padding: 6px 12px; font-size: 0.75rem; border-color: #ccc; color: #777;" onclick="handleLogout()">
             Keluar
